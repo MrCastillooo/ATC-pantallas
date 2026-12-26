@@ -3,448 +3,370 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StreamLoop TV — Reproductor 24/7</title>
+  <title>Pantalla TV 24/7</title>
   <style>
-    :root {
-      --slate-950: #020617;
-      --slate-900: #0f172a;
-      --slate-800: #1e293b;
-      --slate-700: #334155;
-      --slate-400: #94a3b8;
-      --slate-300: #cbd5e1;
-      --slate-200: #e2e8f0;
-      --indigo-600: #4f46e5;
-      --indigo-500: #6366f1;
-      --indigo-400: #818cf8;
-      --emerald-500: #10b981;
-      --emerald-400: #34d399;
-      --amber-400: #fbbf24;
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%; height: 100%; background: #000; color: #fff;
-      overflow: hidden; user-select: none;
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      width: 100%; height: 100%;
+      background: #000; color: #f8fafc;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
     body.hide-cursor { cursor: none; }
-    svg { display: block; flex-shrink: 0; }
 
     #backdrop, #videoPlayer, #imagePlayer {
-      position: fixed; inset: 0; width: 100vw; height: 100vh;
-      object-fit: cover; background: transparent; pointer-events: none;
+      position: fixed; inset: 0;
+      width: 100vw; height: 100vh;
+      object-fit: cover;
+      background: #000;
     }
-    #backdrop { z-index: 1; background: #000; }
-    #videoPlayer { z-index: 2; display: none; }
-    #imagePlayer { z-index: 3; display: none; background: #000; }
+    #backdrop { z-index: 1; }
+    #videoPlayer { z-index: 2; visibility: hidden; background: transparent; }
+    #imagePlayer { z-index: 3; display: none; }
 
-    /* Barra Superior Flotante Glassmorphism igual a la primera presentación */
-    .hud-wrap {
-      position: fixed; top: 16px; left: 16px; right: 16px; z-index: 30;
-      transition: opacity 0.45s ease, transform 0.45s ease;
-    }
-    .hud-wrap.hidden {
-      opacity: 0; transform: translateY(-22px); pointer-events: none;
-    }
-    .hud-bar {
-      max-width: 1150px; margin: 0 auto;
-      background: rgba(2, 6, 23, 0.90);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(30, 41, 59, 0.92);
-      border-radius: 18px; padding: 11px 16px;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .hud-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .divider { width: 1px; height: 22px; background: var(--slate-800); }
-
-    .hud-btn {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 8px 13px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;
-      border: 1px solid rgba(51, 65, 85, 0.8);
-      background: var(--slate-900); color: var(--slate-200);
-      cursor: pointer; text-decoration: none; transition: all 0.15s;
-    }
-    .hud-btn:hover { background: var(--slate-800); color: #fff; }
-    .hud-btn.back { background: var(--slate-800); border-color: transparent; }
-    .hud-btn.back:hover { background: var(--slate-700); }
-    .hud-btn.primary {
-      background: var(--indigo-600); border-color: var(--indigo-500); color: #fff;
-      box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.45);
-    }
-    .hud-btn.primary:hover { background: var(--indigo-500); }
-
-    .ping-wrap { position: relative; display: inline-flex; width: 10px; height: 10px; }
-    .ping-ring {
-      position: absolute; inset: 0; border-radius: 50%;
-      background: var(--emerald-400); opacity: 0.75; animation: ping 1.6s cubic-bezier(0,0,0.2,1) infinite;
-    }
-    .ping-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--emerald-500); }
-
-    .ip-pill {
-      background: var(--slate-900); border: 1px solid var(--slate-700);
-      padding: 6px 12px; border-radius: 11px; font-size: 0.82rem; font-weight: 600; color: #fff;
-    }
-    .watchdog-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 12px; border-radius: 12px;
-      background: rgba(15, 23, 42, 0.92); border: 1px solid var(--slate-800);
-      font-size: 0.76rem; color: var(--slate-300);
-    }
-    @media (max-width: 900px) { .watchdog-pill { display: none; } }
-
-    .hud-hint {
-      text-align: center; margin-top: 7px;
-    }
-    .hud-hint span {
-      font-size: 0.69rem; color: rgba(148, 163, 184, 0.85);
-      background: rgba(0, 0, 0, 0.55); padding: 3px 11px; border-radius: 999px;
-    }
-
-    /* Pantalla de Espera Elegante igual a la primera presentación */
+    /* Pantalla de espera */
     #waitingScreen {
-      position: fixed; inset: 0; z-index: 10;
+      position: fixed; inset: 0; z-index: 5;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 40%, #141d35 0%, #060913 75%);
       text-align: center; padding: 24px;
-      background: radial-gradient(circle at center, #0f172a 0%, #020617 65%, #000 100%);
     }
-    .hero-icon-wrap { position: relative; margin-bottom: 26px; }
-    .hero-glow {
-      position: absolute; inset: -18px; border-radius: 999px;
-      background: rgba(99, 102, 241, 0.24); filter: blur(22px);
-      animation: pulse 2.4s ease-in-out infinite;
-    }
-    .hero-icon-box {
-      position: relative; width: 82px; height: 82px; border-radius: 22px;
-      background: var(--slate-900); border: 1px solid var(--slate-800);
+    .icon-box {
+      width: 64px; height: 64px; border-radius: 18px;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.35);
       display: flex; align-items: center; justify-content: center;
-      color: var(--indigo-400); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+      margin-bottom: 18px; color: #818cf8;
     }
-    .online-badge {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 5px 14px; border-radius: 999px;
-      background: rgba(16, 185, 129, 0.11); border: 1px solid rgba(16, 185, 129, 0.3);
-      color: var(--emerald-400); font-size: 0.76rem; font-weight: 700; margin-bottom: 16px;
+    .signal-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399; font-size: 0.85rem; font-weight: 600;
+      margin-bottom: 16px;
     }
-    .wait-title { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; margin-bottom: 14px; }
+    #tvTitle { font-size: 1.9rem; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 16px; }
     .ip-card {
-      margin: 6px 0 24px; padding: 14px 28px; border-radius: 18px;
-      background: rgba(15, 23, 42, 0.92); border: 1px solid var(--slate-800);
+      padding: 14px 28px; border-radius: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      margin-bottom: 18px;
     }
-    .ip-card-label {
-      display: block; font-size: 0.7rem; font-weight: 600;
-      text-transform: uppercase; letter-spacing: 0.08em; color: var(--slate-400); margin-bottom: 4px;
-    }
-    .ip-card-val {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 1.65rem; font-weight: 800; color: var(--indigo-400);
-    }
-    .wait-desc { max-width: 480px; font-size: 0.9rem; color: var(--slate-400); line-height: 1.6; }
-    .wait-desc strong { color: var(--slate-200); font-weight: 600; }
+    .ip-label { font-size: 0.72rem; letter-spacing: 1.4px; color: #94a3b8; text-transform: uppercase; margin-bottom: 6px; }
+    #ipDisplay { font-size: 1.45rem; font-weight: 800; color: #818cf8; font-family: monospace; }
+    .wait-hint { color: #94a3b8; font-size: 0.92rem; max-width: 520px; line-height: 1.5; }
 
-    @keyframes ping {
-      75%, 100% { transform: scale(2.1); opacity: 0; }
+    /* Barra superior flotante */
+    #topBar {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 20; width: calc(100% - 28px); max-width: 1180px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(10, 14, 26, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 10px 14px; border-radius: 14px;
+      backdrop-filter: blur(10px);
+      transition: opacity 0.35s ease;
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.45; }
+    #topBar.hidden { opacity: 0; pointer-events: none; }
+    .bar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 9px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #e2e8f0; font-size: 0.82rem; font-weight: 600;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+    .dot.err { background: #ef4444; }
+    .ctrl-btn {
+      background: rgba(30, 41, 59, 0.9); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 9px; padding: 7px 13px;
+      font-weight: 600; cursor: pointer; font-size: 0.82rem;
+      text-decoration: none;
+    }
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      border-color: transparent;
+    }
+
+    /* Botón de respaldo si la TV exige 1 clic para autoplay */
+    #playOverlay {
+      position: fixed; inset: 0; z-index: 15;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, 0.65);
+    }
+    #playOverlay button {
+      background: #4f46e5; color: #fff; border: none;
+      padding: 18px 34px; border-radius: 14px;
+      font-size: 1.15rem; font-weight: 700; cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <!-- Lienzo Doble Buffer Anti-Pantalla Negra -->
   <canvas id="backdrop"></canvas>
-  <video id="videoPlayer" playsinline preload="auto" muted loop disablepictureinpicture></video>
-  <img id="imagePlayer" alt="Contenido TV" draggable="false" />
+  <video id="videoPlayer" autoplay muted loop playsinline preload="auto"></video>
+  <img id="imagePlayer" alt="Contenido TV" />
 
-  <!-- Barra Flotante Discreta -->
-  <div id="hudWrap" class="hud-wrap">
-    <div class="hud-bar">
-      <div class="hud-group">
-        <a href="/admin" class="hud-btn back">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-          <span>Dashboard</span>
-        </a>
-        <div class="divider"></div>
-        <span class="ping-wrap"><span class="ping-ring"></span><span class="ping-dot"></span></span>
-        <span style="font-size:0.76rem;color:var(--slate-400);font-weight:500;">TV Activa:</span>
-        <span id="hudTvLabel" class="ip-pill">Detectando IP...</span>
-      </div>
-
-      <div class="watchdog-pill">
-        <svg width="15" height="15" style="color:var(--emerald-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-        <span id="watchdogText">OK · Bucle 24/7 Activo</span>
-        <span id="wakeBadge" style="color:var(--emerald-400);font-weight:600;display:none;">· Anti-Suspensión ON</span>
-      </div>
-
-      <div class="hud-group">
-        <button type="button" id="fitBtn" class="hud-btn">
-          <svg width="14" height="14" style="color:var(--indigo-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
-          <span id="fitLabel">Cubrir Pantalla</span>
-        </button>
-
-        <button type="button" id="soundBtn" class="hud-btn" title="Alternar sonido">
-          <span id="soundIcon"></span>
-        </button>
-
-        <button type="button" id="fsBtn" class="hud-btn primary">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-          <span id="fsLabel">Pantalla Completa</span>
-        </button>
-      </div>
+  <div id="waitingScreen">
+    <div class="icon-box">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="4" width="20" height="14" rx="2"></rect>
+        <polygon points="10,8 15,11 10,14" fill="currentColor"></polygon>
+        <line x1="8" y1="21" x2="16" y2="21"></line>
+      </svg>
     </div>
-    <div class="hud-hint">
-      <span>Este panel y el cursor desaparecerán automáticamente en 3 segundos</span>
+    <div class="signal-pill" id="signalText">Receptor En Línea · Esperando Señal</div>
+    <h1 id="tvTitle">Conectando...</h1>
+    <div class="ip-card">
+      <div class="ip-label">Dirección IP Identificada</div>
+      <div id="ipDisplay">Detectando...</div>
     </div>
+    <p class="wait-hint">
+      Esta pantalla está lista para reproducir en bucle 24/7. Selecciona un video o imagen desde el <strong>Dashboard Administrativo</strong> y envíalo a esta IP.
+    </p>
   </div>
 
-  <!-- Pantalla de Espera Luminosa -->
-  <div id="waitingScreen">
-    <div class="hero-icon-wrap">
-      <div class="hero-glow"></div>
-      <div class="hero-icon-box">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"/><path d="M7 21h10"/><rect width="20" height="14" x="2" y="3" rx="2"/></svg>
-      </div>
+  <div id="playOverlay">
+    <button id="manualPlayBtn">▶ Tocar para iniciar reproducción</button>
+  </div>
+
+  <div id="topBar">
+    <div class="bar-group">
+      <a class="ctrl-btn" href="/admin">← Dashboard</a>
+      <span class="pill"><span class="dot" id="connDot"></span> <span id="barInfo">Conectando...</span></span>
     </div>
-
-    <div class="online-badge">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
-      <span>Receptor En Línea · Esperando Señal</span>
+    <div class="bar-group">
+      <span class="pill" id="statusPill">OK · Bucle 24/7 Activo</span>
     </div>
-
-    <h1 id="waitTvName" class="wait-title">Pantalla Detectada en Red</h1>
-
-    <div class="ip-card">
-      <span class="ip-card-label">Dirección IP Identificada</span>
-      <span id="waitIpVal" class="ip-card-val">...</span>
+    <div class="bar-group">
+      <button class="ctrl-btn" id="fitBtn">Cubrir Pantalla</button>
+      <button class="ctrl-btn" id="soundBtn">🔇</button>
+      <button class="ctrl-btn primary" id="fsBtn">Pantalla Completa</button>
     </div>
-
-    <p class="wait-desc">
-      Esta pantalla está lista para reproducir en bucle 24/7. Selecciona un video o imagen desde el
-      <strong>Dashboard Administrativo</strong> y envíalo a la IP <strong id="waitIpInline">...</strong>.
-    </p>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
-    const socket = io({ query: { role: 'tv', ip: params.get('ip') || '' } });
+    const manualIp = params.get('ip') || '';
+    const socket = io({
+      query: { role: 'tv', ip: manualIp },
+      reconnection: true,
+      reconnectionDelay: 1500
+    });
 
     const canvas = document.getElementById('backdrop');
     const ctx = canvas.getContext('2d', { alpha: false });
     const video = document.getElementById('videoPlayer');
     const img = document.getElementById('imagePlayer');
     const waiting = document.getElementById('waitingScreen');
-    const hudWrap = document.getElementById('hudWrap');
+    const topBar = document.getElementById('topBar');
+    const playOverlay = document.getElementById('playOverlay');
+    const statusPill = document.getElementById('statusPill');
+    const connDot = document.getElementById('connDot');
 
-    let currentMediaId = null;
-    let activeBlobUrl = null;
-    let lastObservedTime = -1;
-    let stallCounter = 0;
-    let loadToken = 0;
+    let detectedIp = manualIp || '';
+    let currentMediaKey = null;
     let fitMode = 'cover';
+    let lastTime = -1;
+    let stallCount = 0;
 
-    function updateSoundIcon() {
-      document.getElementById('soundIcon').innerHTML = video.muted
-        ? '<svg width="16" height="16" style="color:var(--amber-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>'
-        : '<svg width="16" height="16" style="color:var(--emerald-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>';
-    }
-    updateSoundIcon();
-
-    // Wake Lock anti-protector de pantalla
-    async function requestWakeLock() {
+    async function keepAwake() {
       try {
-        if ('wakeLock' in navigator) {
-          const wl = await navigator.wakeLock.request('screen');
-          document.getElementById('wakeBadge').style.display = 'inline';
-          wl.addEventListener('release', () => {
-            document.getElementById('wakeBadge').style.display = 'none';
-          });
-        }
+        if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
       } catch (_) {}
     }
-    requestWakeLock();
+    keepAwake();
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        requestWakeLock();
-        if (video.style.display === 'block' && video.paused) video.play().catch(() => {});
-      }
+      if (document.visibilityState === 'visible') keepAwake();
     });
 
-    // Auto-ocultar barra y cursor a los 3 segundos
     let uiTimer = null;
-    function showHud() {
-      hudWrap.classList.remove('hidden');
+    function showUI() {
+      topBar.classList.remove('hidden');
       document.body.classList.remove('hide-cursor');
       clearTimeout(uiTimer);
       uiTimer = setTimeout(() => {
-        hudWrap.classList.add('hidden');
+        topBar.classList.add('hidden');
         document.body.classList.add('hide-cursor');
       }, 3000);
     }
-    ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, showHud));
-    showHud();
+    ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, showUI));
+    showUI();
 
-    document.getElementById('fitBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      fitMode = fitMode === 'cover' ? 'contain' : 'cover';
-      [canvas, video, img].forEach(el => { el.style.objectFit = fitMode; });
-      document.getElementById('fitLabel').textContent = fitMode === 'cover' ? 'Cubrir Pantalla' : 'Ajustar Completo';
+    function applyFit(mode) {
+      fitMode = mode === 'contain' ? 'contain' : 'cover';
+      video.style.objectFit = fitMode;
+      img.style.objectFit = fitMode;
+      canvas.style.objectFit = fitMode;
+      document.getElementById('fitBtn').textContent = fitMode === 'cover' ? 'Cubrir Pantalla' : 'Ajustar Pantalla';
+    }
+
+    document.getElementById('fitBtn').addEventListener('click', () => {
+      applyFit(fitMode === 'cover' ? 'contain' : 'cover');
     });
 
     document.getElementById('soundBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
       video.muted = !video.muted;
-      updateSoundIcon();
+      e.target.textContent = video.muted ? '🔇' : '🔊';
     });
 
-    document.getElementById('fsBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-      else document.exitFullscreen().catch(() => {});
+    document.getElementById('fsBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
     });
 
-    document.addEventListener('fullscreenchange', () => {
-      document.getElementById('fsLabel').textContent = document.fullscreenElement ? 'Salir Fullscreen' : 'Pantalla Completa';
+    function forcePlay() {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      const p = video.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          playOverlay.style.display = 'none';
+          statusPill.textContent = 'OK · Bucle 24/7 Activo';
+        }).catch(() => {
+          playOverlay.style.display = 'flex';
+          statusPill.textContent = 'Esperando clic para iniciar';
+        });
+      }
+    }
+
+    document.getElementById('manualPlayBtn').addEventListener('click', () => {
+      playOverlay.style.display = 'none';
+      forcePlay();
     });
 
-    // Captura de fotograma en Canvas (doble búfer contra parpadeo en negro)
-    function captureFrame() {
-      if (video.style.display === 'block' && video.readyState >= 2 && video.videoWidth > 0) {
+    video.addEventListener('error', () => {
+      const code = video.error ? video.error.code : '?';
+      statusPill.textContent = `Error de video (código ${code})`;
+      showUI();
+    });
+
+    video.addEventListener('playing', () => {
+      waiting.style.display = 'none';
+      playOverlay.style.display = 'none';
+      video.style.visibility = 'visible';
+      statusPill.textContent = 'OK · Reproduciendo en Bucle';
+    });
+
+    video.addEventListener('ended', () => {
+      video.currentTime = 0;
+      forcePlay();
+    });
+
+    setInterval(() => {
+      if (video.style.visibility === 'visible' && video.readyState >= 2 && !video.paused && video.videoWidth > 0) {
         if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
         }
         try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); } catch (_) {}
       }
-    }
+    }, 2000);
 
-    setInterval(() => { if (!video.paused) captureFrame(); }, 1500);
-
-    // Reinicio preventivo suave antes del EOF para cero pantalla negra
-    video.addEventListener('timeupdate', () => {
-      if (video.duration > 1.5 && video.currentTime >= video.duration - 0.14) {
-        captureFrame();
-        video.currentTime = 0;
-        video.play().catch(() => {});
-      }
-    });
-
-    video.addEventListener('ended', () => {
-      video.currentTime = 0;
-      video.play().catch(() => {});
-    });
-
-    // Watchdog cada 2.5s contra congelamientos
     setInterval(() => {
-      if (video.style.display !== 'block' || !currentMediaId) return;
-      const wdText = document.getElementById('watchdogText');
-
-      if (video.paused) {
-        wdText.textContent = 'Recuperando reproducción...';
-        video.play().catch(() => {
-          video.muted = true;
-          updateSoundIcon();
-          video.play().catch(() => {});
-        });
+      if (!currentMediaKey || video.style.visibility !== 'visible') return;
+      if (video.paused && playOverlay.style.display === 'none') {
+        forcePlay();
         return;
       }
-
-      if (video.readyState >= 2 && video.duration > 1.5) {
-        if (Math.abs(video.currentTime - lastObservedTime) < 0.01) {
-          stallCounter++;
-          if (stallCounter === 2) {
-            wdText.textContent = 'Auto-recuperando buffer...';
-            captureFrame();
+      if (video.readyState >= 2 && video.duration > 1) {
+        if (Math.abs(video.currentTime - lastTime) < 0.01) {
+          stallCount++;
+          if (stallCount === 2) {
             video.currentTime = 0;
-            video.play().catch(() => {});
-          } else if (stallCounter >= 4) {
-            stallCounter = 0;
-            const src = video.src;
-            video.src = '';
-            video.src = src;
+            forcePlay();
+          } else if (stallCount >= 4) {
+            stallCount = 0;
             video.load();
-            video.play().catch(() => {});
+            forcePlay();
           }
         } else {
-          stallCounter = 0;
-          lastObservedTime = video.currentTime;
-          wdText.textContent = 'OK · Bucle 24/7 Activo';
+          stallCount = 0;
+          lastTime = video.currentTime;
         }
       }
-    }, 2500);
+    }, 3000);
 
-    async function loadMedia(mediaItem) {
-      const myToken = ++loadToken;
-      stallCounter = 0;
-      lastObservedTime = -1;
+    function loadMedia(mediaItem) {
+      stallCount = 0;
+      lastTime = -1;
 
       if (!mediaItem) {
-        currentMediaId = null;
+        currentMediaKey = null;
         video.pause();
         video.removeAttribute('src');
-        video.style.display = 'none';
+        video.load();
+        video.style.visibility = 'hidden';
         img.style.display = 'none';
+        playOverlay.style.display = 'none';
         waiting.style.display = 'flex';
+        statusPill.textContent = 'Esperando asignación';
         return;
       }
 
-      currentMediaId = mediaItem.id;
+      const nextKey = `${mediaItem.id}|${mediaItem.url}`;
+      if (nextKey === currentMediaKey) return;
+      currentMediaKey = nextKey;
 
       if (mediaItem.type === 'image') {
-        const preload = new Image();
-        preload.onload = () => {
-          if (myToken !== loadToken) return;
-          img.src = preload.src;
-          img.style.display = 'block';
-          video.pause();
-          video.style.display = 'none';
+        video.pause();
+        video.style.visibility = 'hidden';
+        playOverlay.style.display = 'none';
+        img.onload = () => {
           waiting.style.display = 'none';
+          img.style.display = 'block';
+          statusPill.textContent = 'OK · Imagen Activa';
         };
-        preload.src = mediaItem.url;
+        img.src = mediaItem.url;
         return;
       }
 
-      // Cachear video local en Blob RAM (hasta 350MB) para que el bucle no dependa de la red
-      let playSrc = mediaItem.url;
-      try {
-        if (!mediaItem.isRemote && (!mediaItem.size || mediaItem.size <= 350 * 1024 * 1024)) {
-          const resp = await fetch(mediaItem.url, { cache: 'force-cache' });
-          if (resp.ok) {
-            const blob = await resp.blob();
-            if (myToken !== loadToken) return;
-            const newBlobUrl = URL.createObjectURL(blob);
-            if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
-            activeBlobUrl = newBlobUrl;
-            playSrc = newBlobUrl;
-          }
-        }
-      } catch (_) {
-        playSrc = mediaItem.url;
-      }
-
-      if (myToken !== loadToken) return;
-      video.src = playSrc;
+      img.style.display = 'none';
+      waiting.style.display = 'none';
+      video.style.visibility = 'visible';
+      statusPill.textContent = 'Cargando video...';
+      video.src = mediaItem.url;
       video.load();
-      video.onloadeddata = () => {
-        if (myToken !== loadToken) return;
-        captureFrame();
-        waiting.style.display = 'none';
-        img.style.display = 'none';
-        video.style.display = 'block';
-        video.play().catch(() => {});
-      };
+      forcePlay();
     }
 
-    socket.on('tv_state', ({ ip, device, mediaItem }) => {
-      document.getElementById('waitIpVal').textContent = ip;
-      document.getElementById('waitIpInline').textContent = ip;
-      document.getElementById('waitTvName').textContent = device ? device.name : 'Televisor Detectado en Red';
-      document.getElementById('hudTvLabel').textContent = device ? `${ip} — ${device.name}` : ip;
+    function applyState({ ip, device, mediaItem }) {
+      if (ip) detectedIp = ip;
+      document.getElementById('ipDisplay').textContent = detectedIp || 'Sin IP';
+      document.getElementById('tvTitle').textContent = device ? device.name : 'TV Sin Vincular';
+      document.getElementById('barInfo').textContent = device
+        ? `${detectedIp} — ${device.name}`
+        : `IP: ${detectedIp}`;
 
-      const nextId = mediaItem ? mediaItem.id : null;
-      if (nextId !== currentMediaId) loadMedia(mediaItem);
-    });
+      if (device && device.fitMode) applyFit(device.fitMode);
+      loadMedia(mediaItem || null);
+    }
+
+    socket.on('connect', () => { connDot.classList.remove('err'); });
+    socket.on('disconnect', () => { connDot.classList.add('err'); });
+    socket.on('tv_state', (payload) => applyState(payload));
+
+    setInterval(async () => {
+      if (!detectedIp) return;
+      try {
+        const res = await fetch('/api/state', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const device = (data.devices || []).find(d => d.ip === detectedIp) || null;
+        const mediaItem = device && device.mediaId
+          ? (data.media || []).find(m => m.id === device.mediaId) || null
+          : null;
+        applyState({ ip: detectedIp, device, mediaItem });
+      } catch (_) {}
+    }, 4000);
   </script>
 </body>
 </html>

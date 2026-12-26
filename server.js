@@ -92,6 +92,7 @@ app.get('/api/state', (_, res) => {
   res.json({ media: db.media, devices: db.devices, onlineIps: getOnlineStats() });
 });
 
+// Subir archivo físico desde la PC
 app.post('/api/media', upload.single('file'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No se recibio archivo' });
   const isVideo = req.file.mimetype.startsWith('video/');
@@ -101,13 +102,42 @@ app.post('/api/media', upload.single('file'), (req, res) => {
     return res.status(400).json({ error: 'Formato no permitido.' });
   }
 
+  const defaultName = req.file.originalname.replace(/\.[^/.]+$/, '');
   const item = {
     id: `m_${Date.now()}`,
-    name: req.body.title || req.file.originalname,
+    name: String(req.body.title || '').trim() || defaultName,
     filename: req.file.filename,
     url: `/uploads/${req.file.filename}`,
     type: isVideo ? 'video' : 'image',
     size: req.file.size,
+    isRemote: false,
+    createdAt: new Date().toISOString()
+  };
+
+  db.media.unshift(item);
+  saveDB(db);
+  notifyAll();
+  res.json(item);
+});
+
+// Agregar video o imagen por URL externa
+app.post('/api/media/url', (req, res) => {
+  const url = String(req.body.url || '').trim();
+  const name = String(req.body.name || '').trim() || 'Contenido por URL';
+  const type = req.body.type === 'image' ? 'image' : 'video';
+
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    return res.status(400).json({ error: 'URL invalida' });
+  }
+
+  const item = {
+    id: `m_${Date.now()}`,
+    name,
+    filename: null,
+    url,
+    type,
+    size: 0,
+    isRemote: true,
     createdAt: new Date().toISOString()
   };
 
@@ -122,7 +152,9 @@ app.delete('/api/media/:id', (req, res) => {
   if (idx === -1) return res.status(404).json({ error: 'Archivo no encontrado' });
 
   const [removed] = db.media.splice(idx, 1);
-  fs.unlink(path.join(UPLOADS_DIR, removed.filename), () => {});
+  if (removed.filename) {
+    fs.unlink(path.join(UPLOADS_DIR, removed.filename), () => {});
+  }
   db.devices.forEach((d) => { if (d.mediaId === removed.id) d.mediaId = null; });
 
   saveDB(db);
@@ -136,8 +168,17 @@ app.post('/api/devices', (req, res) => {
   if (!name || !ip) return res.status(400).json({ error: 'Nombre e IP requeridos' });
 
   const existing = db.devices.find((d) => d.ip === ip);
-  if (existing) existing.name = name;
-  else db.devices.push({ id: `tv_${Date.now()}`, name, ip, mediaId: req.body.mediaId || null });
+  if (existing) {
+    existing.name = name;
+  } else {
+    db.devices.push({
+      id: `tv_${Date.now()}`,
+      name,
+      ip,
+      mediaId: req.body.mediaId || null,
+      fitMode: 'cover'
+    });
+  }
 
   saveDB(db);
   notifyAll();
@@ -148,6 +189,15 @@ app.put('/api/devices/:id/assign', (req, res) => {
   const device = db.devices.find((d) => d.id === req.params.id);
   if (!device) return res.status(404).json({ error: 'TV no encontrada' });
   device.mediaId = req.body.mediaId || null;
+  saveDB(db);
+  notifyAll();
+  res.json({ ok: true });
+});
+
+app.put('/api/devices/:id/fit', (req, res) => {
+  const device = db.devices.find((d) => d.id === req.params.id);
+  if (!device) return res.status(404).json({ error: 'TV no encontrada' });
+  device.fitMode = req.body.fitMode === 'contain' ? 'contain' : 'cover';
   saveDB(db);
   notifyAll();
   res.json({ ok: true });

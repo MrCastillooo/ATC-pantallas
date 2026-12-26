@@ -2,3 +2,4 @@ node_modules/
 uploads/
 data/
 .DS_Store
+package-lock.json

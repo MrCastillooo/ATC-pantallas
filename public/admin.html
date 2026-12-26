@@ -3,83 +3,594 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StreamLoop TV — Panel Admin</title>
+  <title>StreamLoop TV — Centro de Control 24/7</title>
   <style>
     :root {
-      --bg: #070b14; --card: #111827; --border: #1f2937;
-      --text: #f8fafc; --muted: #94a3b8; --accent: #4f46e5;
-      --accent-hover: #4338ca; --danger: #ef4444; --ok: #10b981;
+      --slate-950: #020617;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --indigo-600: #4f46e5;
+      --indigo-500: #6366f1;
+      --indigo-400: #818cf8;
+      --indigo-300: #a5b4fc;
+      --violet-600: #7c3aed;
+      --violet-400: #a78bfa;
+      --emerald-600: #059669;
+      --emerald-500: #10b981;
+      --emerald-400: #34d399;
+      --emerald-300: #6ee7b7;
+      --amber-400: #fbbf24;
+      --rose-600: #e11d48;
+      --rose-500: #f43f5e;
+      --rose-400: #fb7185;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 24px; max-width: 1280px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
-    h1 { font-size: 1.45rem; font-weight: 700; }
-    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
-    .panel h2 { font-size: 1.1rem; margin-bottom: 16px; }
-    .btn { background: var(--accent); color: #fff; border: none; padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-    .btn:hover { background: var(--accent-hover); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-danger { background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
-    .btn-danger:hover { background: var(--danger); color: #fff; }
-    .btn-ghost { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
-    input, select { width: 100%; background: #0b1120; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; }
-    .form-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-    .form-row > * { flex: 1; min-width: 140px; }
-    .item-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
-    .item { background: #0b1120; border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .badge { font-size: 0.74rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
-    .badge-online { background: rgba(16,185,129,0.15); color: #6ee7b7; }
-    .badge-offline { background: rgba(148,163,184,0.15); color: var(--muted); }
-    .badge-type { background: rgba(79,70,229,0.2); color: #a5b4fc; text-transform: uppercase; }
-    .progress-wrap { display: none; background: #0b1120; border-radius: 99px; height: 8px; overflow: hidden; margin-top: 10px; }
-    .progress-bar { height: 100%; width: 0%; background: var(--ok); transition: width 0.15s; }
-    .unregistered { background: rgba(79,70,229,0.12); border: 1px dashed var(--accent); border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: 0.85rem; }
-    .empty { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 24px 0; }
-    #toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; border: 1px solid #334155; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 0.88rem; font-weight: 600; display: none; z-index: 50; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background-color: var(--slate-950);
+      background-image:
+        radial-gradient(at 10% 0%, rgba(79, 70, 229, 0.12) 0px, transparent 45%),
+        radial-gradient(at 90% 5%, rgba(124, 58, 237, 0.10) 0px, transparent 45%);
+      color: var(--slate-100);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    svg { display: block; flex-shrink: 0; }
+    button, input, select { font-family: inherit; }
+
+    /* Header Sticky Glassmorphism */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(30, 41, 59, 0.85);
+    }
+    .topbar-inner {
+      max-width: 1280px; margin: 0 auto; padding: 0 24px;
+      height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 42px; height: 42px; border-radius: 13px;
+      background: linear-gradient(135deg, var(--indigo-500), var(--violet-600));
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
+      color: #fff;
+    }
+    .brand-title-row { display: flex; align-items: center; gap: 8px; }
+    .brand-title { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
+    .brand-title span { color: var(--indigo-400); }
+    .pill-247 {
+      font-size: 0.65rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12); color: var(--emerald-400);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .brand-sub { font-size: 0.75rem; color: var(--slate-400); margin-top: 1px; }
+
+    /* Botones */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 12px; font-weight: 600; font-size: 0.82rem;
+      padding: 9px 15px; cursor: pointer; border: 1px solid transparent;
+      text-decoration: none; transition: all 0.18s ease;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--indigo-600); color: #fff;
+      box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.4);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--indigo-500); transform: translateY(-1px); }
+    .btn-gradient {
+      background: linear-gradient(90deg, var(--indigo-600), var(--violet-600));
+      color: #fff; font-weight: 700; padding: 12px 16px; font-size: 0.88rem;
+      box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4);
+    }
+    .btn-gradient:hover { filter: brightness(1.1); }
+    .btn-secondary {
+      background: var(--slate-800); color: var(--slate-200);
+      border-color: rgba(51, 65, 85, 0.7);
+    }
+    .btn-secondary:hover { background: var(--slate-700); color: #fff; }
+    .btn-soft-indigo {
+      background: rgba(79, 70, 229, 0.15); color: var(--indigo-300);
+      border-color: rgba(99, 102, 241, 0.32);
+    }
+    .btn-soft-indigo:hover {
+      background: var(--indigo-600); color: #fff; border-color: var(--indigo-500);
+    }
+    .btn-tv-preview {
+      background: var(--slate-800); color: var(--slate-100); width: 100%;
+    }
+    .btn-tv-preview:hover { background: var(--indigo-600); color: #fff; }
+
+    /* Contenedor Principal */
+    .container { max-width: 1280px; margin: 0 auto; padding: 32px 24px 60px; }
+
+    /* Tarjetas de Resumen / Métricas */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px;
+    }
+    @media (max-width: 820px) { .stats-grid { grid-template-columns: 1fr; } }
+    .stat-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      border-radius: 18px; padding: 20px 22px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.4);
+    }
+    .stat-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-400); }
+    .stat-value { font-size: 1.95rem; font-weight: 800; color: #fff; margin-top: 4px; line-height: 1.1; }
+    .stat-value.emerald { color: var(--emerald-400); }
+    .stat-value small { font-size: 1rem; font-weight: 500; color: var(--slate-500); }
+    .stat-foot { font-size: 0.75rem; color: var(--slate-400); margin-top: 5px; display: flex; align-items: center; gap: 5px; }
+    .stat-foot.emerald { color: rgba(52, 211, 153, 0.85); }
+    .stat-icon {
+      width: 50px; height: 50px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stat-icon.indigo { background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.22); color: var(--indigo-400); }
+    .stat-icon.emerald { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.22); color: var(--emerald-400); }
+    .stat-icon.violet { background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.22); color: var(--violet-400); }
+
+    /* Grilla Principal 5 / 7 columnas */
+    .main-grid {
+      display: grid; grid-template-columns: 5fr 7fr; gap: 30px; align-items: start;
+    }
+    @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .section-card {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--slate-800);
+      border-radius: 20px; padding: 24px;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.55);
+    }
+    .section-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .section-title { font-size: 1.1rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 9px; }
+    .section-sub { font-size: 0.77rem; color: var(--slate-400); margin-top: 3px; }
+
+    /* Banner TVs detectadas automáticamente en la red */
+    .detected-banner {
+      background: rgba(79, 70, 229, 0.12);
+      border: 1px dashed rgba(99, 102, 241, 0.55);
+      border-radius: 14px; padding: 13px 15px; margin-bottom: 18px;
+      display: none;
+    }
+    .detected-title { font-size: 0.78rem; font-weight: 700; color: var(--indigo-300); display: flex; align-items: center; gap: 6px; }
+    .detected-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+
+    /* Caja Formulario Nueva TV */
+    .tv-form-box {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(30, 41, 59, 0.85);
+      border-radius: 15px; padding: 16px; margin-bottom: 22px;
+    }
+    .box-kicker { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-300); margin-bottom: 12px; }
+    .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 520px) { .form-2col { grid-template-columns: 1fr; } }
+    .field-label { display: block; font-size: 0.7rem; color: var(--slate-400); margin-bottom: 5px; }
+    .input, .select {
+      width: 100%; background: var(--slate-900); color: #fff;
+      border: 1px solid rgba(51, 65, 85, 0.85); border-radius: 11px;
+      padding: 9px 12px; font-size: 0.86rem; outline: none; transition: border 0.15s, box-shadow 0.15s;
+    }
+    .input::placeholder { color: var(--slate-500); }
+    .input:focus, .select:focus { border-color: var(--indigo-500); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .form-error { color: var(--rose-400); font-size: 0.76rem; margin-bottom: 10px; display: none; align-items: center; gap: 6px; }
+
+    /* Tarjetas de Televisores */
+    .tv-list { display: flex; flex-direction: column; gap: 13px; }
+    .tv-card {
+      background: rgba(2, 6, 23, 0.9);
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      border-radius: 16px; padding: 16px;
+      transition: border-color 0.2s;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .tv-card:hover { border-color: var(--slate-700); }
+    .tv-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .tv-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tv-name { font-size: 0.92rem; font-weight: 700; color: #fff; }
+    .ip-badge {
+      padding: 2px 8px; border-radius: 7px;
+      background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.32);
+      color: var(--indigo-300); font-size: 0.75rem; font-weight: 700;
+    }
+    .conn-pill {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .conn-pill.online { background: rgba(16, 185, 129, 0.14); color: var(--emerald-300); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .conn-pill.offline { background: rgba(100, 116, 139, 0.16); color: var(--slate-400); }
+
+    .tv-status-row { display: flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 0.76rem; font-weight: 500; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot.emerald { background: var(--emerald-400); box-shadow: 0 0 8px var(--emerald-400); animation: pulse 1.8s infinite; }
+    .dot.amber { background: var(--amber-400); }
+
+    .icon-trash-btn {
+      background: transparent; border: none; color: var(--slate-400);
+      padding: 7px; border-radius: 10px; cursor: pointer; transition: all 0.15s;
+    }
+    .icon-trash-btn:hover, .icon-trash-btn.confirming {
+      color: var(--rose-400); background: rgba(244, 63, 94, 0.12);
+    }
+
+    /* Zona Drag & Drop */
+    .dropzone {
+      border: 2px dashed var(--slate-800);
+      background: rgba(2, 6, 23, 0.55);
+      border-radius: 18px; padding: 26px 20px; text-align: center;
+      cursor: pointer; transition: all 0.2s ease; margin-bottom: 22px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--indigo-400);
+      background: rgba(99, 102, 241, 0.08);
+    }
+    .dropzone-icon {
+      width: 46px; height: 46px; border-radius: 15px;
+      background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.25);
+      color: var(--indigo-400); display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 12px;
+    }
+    .dropzone-title { font-size: 0.9rem; font-weight: 600; color: var(--slate-200); }
+    .dropzone-sub { font-size: 0.75rem; color: var(--slate-400); margin-top: 5px; }
+    .progress-wrap {
+      display: none; max-width: 360px; margin: 14px auto 0;
+      background: var(--slate-900); border-radius: 99px; height: 8px; overflow: hidden;
+      border: 1px solid var(--slate-800);
+    }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--indigo-500), var(--emerald-400)); transition: width 0.15s; }
+
+    /* Grilla de Tarjetas Multimedia con Vista Previa */
+    .media-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    @media (max-width: 640px) { .media-grid { grid-template-columns: 1fr; } }
+
+    .media-card {
+      background: rgba(2, 6, 23, 0.92);
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      border-radius: 18px; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: border-color 0.2s, transform 0.2s;
+      box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.6);
+    }
+    .media-card:hover { border-color: var(--slate-700); }
+    .media-thumb-wrap {
+      position: relative; height: 164px; background: var(--slate-900); overflow: hidden;
+    }
+    .media-thumb {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.45s ease;
+    }
+    .media-card:hover .media-thumb { transform: scale(1.05); }
+    .media-gradient {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(to top, rgba(2,6,23,0.95) 0%, transparent 50%, rgba(0,0,0,0.4) 100%);
+    }
+    .media-type-badge {
+      position: absolute; top: 10px; left: 10px;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 9px; font-size: 0.68rem; font-weight: 800;
+      color: #fff; backdrop-filter: blur(8px); letter-spacing: 0.03em;
+    }
+    .media-type-badge.video { background: rgba(79, 70, 229, 0.9); }
+    .media-type-badge.image { background: rgba(5, 150, 105, 0.9); }
+
+    .media-del-btn {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(0, 0, 0, 0.62); color: var(--slate-200);
+      border: none; border-radius: 10px; padding: 7px 9px;
+      cursor: pointer; backdrop-filter: blur(8px); font-size: 0.72rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px; transition: background 0.15s;
+    }
+    .media-del-btn:hover, .media-del-btn.confirming { background: var(--rose-600); color: #fff; }
+
+    .media-size-badge {
+      position: absolute; bottom: 8px; right: 10px;
+      font-size: 0.68rem; color: var(--slate-300);
+      background: rgba(0, 0, 0, 0.65); padding: 2px 8px; border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+
+    .media-body { padding: 14px 16px 10px; }
+    .media-title {
+      font-size: 0.9rem; font-weight: 700; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .active-ips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .active-ip-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 6px;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.28);
+      color: var(--emerald-300); font-size: 0.68rem; font-weight: 600;
+    }
+    .media-avail { font-size: 0.75rem; color: var(--slate-500); margin-top: 8px; }
+    .media-footer { padding: 4px 16px 16px; }
+
+    /* Empty states */
+    .empty-box {
+      text-align: center; padding: 38px 18px;
+      border-radius: 16px; border: 1px dashed var(--slate-800);
+      background: rgba(2, 6, 23, 0.4);
+    }
+    .empty-box svg { margin: 0 auto 10px; color: var(--slate-500); }
+    .empty-title { font-size: 0.92rem; font-weight: 600; color: var(--slate-300); }
+    .empty-sub { font-size: 0.76rem; color: var(--slate-500); margin-top: 4px; }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0, 0, 0, 0.76); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--slate-900); border: 1px solid var(--slate-800);
+      border-radius: 20px; width: 100%; max-width: 460px; padding: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+    }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .modal-kicker { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--indigo-400); }
+    .modal-title { font-size: 1.12rem; font-weight: 700; color: #fff; margin-top: 2px; }
+    .close-btn {
+      background: transparent; border: none; color: var(--slate-400);
+      padding: 6px; border-radius: 10px; cursor: pointer;
+    }
+    .close-btn:hover { background: var(--slate-800); color: #fff; }
+    .modal-tv-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; margin-top: 14px; }
+    .modal-tv-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px; border-radius: 13px; background: var(--slate-950); border: 1px solid var(--slate-800);
+    }
+    .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .type-btn {
+      padding: 9px; border-radius: 11px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; border: 1px solid var(--slate-800);
+      background: var(--slate-950); color: var(--slate-400);
+    }
+    .type-btn.active-video { background: var(--indigo-600); border-color: var(--indigo-500); color: #fff; }
+    .type-btn.active-image { background: var(--emerald-600); border-color: var(--emerald-500); color: #fff; }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 80;
+      display: none; align-items: center; gap: 10px;
+      padding: 13px 18px; border-radius: 16px;
+      background: rgba(15, 23, 42, 0.96); border: 1px solid var(--slate-700);
+      color: #fff; font-size: 0.86rem; font-weight: 600;
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(12px);
+      animation: slideUp 0.25s ease;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
-  <div id="toast"></div>
-  <header>
-    <div>
-      <h1>StreamLoop TV 24/7 — Panel de Control</h1>
-      <div class="sub">Administración de videos en bucle y pantallas identificadas por IP</div>
+  <!-- Notificación Toast -->
+  <div id="toast" class="toast">
+    <span id="toastIcon"></span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <!-- Barra Superior Glassmorphism -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"/><path d="M7 21h10"/><rect width="20" height="14" x="2" y="3" rx="2"/></svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">StreamLoop <span>TV</span></h1>
+            <span class="pill-247">24/7 Signage</span>
+          </div>
+          <p class="brand-sub">Centro de Control de Pantallas por IP</p>
+        </div>
+      </div>
+
+      <a href="/tv" target="_blank" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        <span>Abrir Modo Pantalla TV</span>
+      </a>
     </div>
-    <a class="btn btn-ghost" href="/tv" target="_blank">Abrir Pantalla TV</a>
   </header>
 
-  <div class="grid">
-    <section class="panel">
-      <h2>1. Biblioteca de Videos e Imágenes</h2>
-      <form id="uploadForm">
-        <div class="form-row">
-          <input type="file" id="fileInput" accept="video/mp4,video/webm,image/*" required />
+  <main class="container">
+    <!-- Tarjetas de Métricas Superiores -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div>
+          <p class="stat-label">Televisores Vinculados</p>
+          <p class="stat-value" id="statTotalTvs">0</p>
+          <p class="stat-foot">Identificados por IP local</p>
         </div>
-        <div class="form-row">
-          <input type="text" id="titleInput" placeholder="Nombre opcional (ej. Promo Vidriera)" />
-          <button type="submit" class="btn" id="uploadBtn" style="flex:0 0 auto;">Subir Archivo</button>
+        <div class="stat-icon indigo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
         </div>
-        <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
-      </form>
-      <div class="item-list" id="mediaList"></div>
+      </div>
+
+      <div class="stat-card">
+        <div>
+          <p class="stat-label">TVs Reproduciendo Ahora</p>
+          <p class="stat-value emerald"><span id="statPlayingTvs">0</span> <small>/ <span id="statTotalTvsSmall">0</span></small></p>
+          <p class="stat-foot emerald">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+            <span>Bucle continuo sin cortes</span>
+          </p>
+        </div>
+        <div class="stat-icon emerald">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div>
+          <p class="stat-label">Archivos en Biblioteca</p>
+          <p class="stat-value" id="statTotalMedia">0</p>
+          <p class="stat-foot">Videos MP4/WebM e Imágenes</p>
+        </div>
+        <div class="stat-icon violet">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>
+        </div>
+      </div>
     </section>
 
-    <section class="panel">
-      <h2>2. Televisores Vinculados por IP</h2>
-      <div id="detectedBox" class="unregistered" style="display:none;"></div>
-      <form id="deviceForm">
-        <div class="form-row">
-          <input type="text" id="tvName" placeholder="Nombre (ej. TV Recepción)" required />
-          <input type="text" id="tvIp" placeholder="IP del TV (ej. 192.168.1.55)" required />
-          <button type="submit" class="btn" style="flex:0 0 auto;">Vincular TV</button>
+    <!-- Grilla de 2 Columnas -->
+    <div class="main-grid">
+      <!-- COLUMNA IZQUIERDA: TELEVISORES POR DIRECCIÓN IP -->
+      <section class="section-card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">
+              <svg width="20" height="20" style="color:var(--indigo-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+              <span>Televisores por Dirección IP</span>
+            </h2>
+            <p class="section-sub">Registra cada pantalla de tu red local y elige qué reproduce</p>
+          </div>
+        </div>
+
+        <!-- Banner automático si un TV entra a /tv y su IP aún no está registrada -->
+        <div id="detectedBanner" class="detected-banner">
+          <div class="detected-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <span>Pantallas detectadas en vivo esperando vinculación:</span>
+          </div>
+          <div id="detectedChips" class="detected-chips"></div>
+        </div>
+
+        <!-- Formulario Vincular Nuevo Televisor -->
+        <form id="deviceForm" class="tv-form-box">
+          <p class="box-kicker">Vincular Nuevo Televisor</p>
+          <div class="form-2col">
+            <div>
+              <label class="field-label">Nombre / Ubicación</label>
+              <input type="text" id="tvName" class="input" placeholder="Ej: TV Recepción" required />
+            </div>
+            <div>
+              <label class="field-label">Dirección IP del TV</label>
+              <input type="text" id="tvIp" class="input mono" placeholder="Ej: 192.168.1.55" required />
+            </div>
+          </div>
+          <div id="tvFormError" class="form-error"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span>Vincular Dispositivo IP</span>
+          </button>
+        </form>
+
+        <!-- Lista de TVs -->
+        <div id="deviceList" class="tv-list"></div>
+      </section>
+
+      <!-- COLUMNA DERECHA: BIBLIOTECA DE VIDEOS E IMÁGENES -->
+      <section class="section-card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">
+              <svg width="20" height="20" style="color:var(--violet-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>
+              <span>Biblioteca de Videos e Imágenes</span>
+            </h2>
+            <p class="section-sub">Carga tus videos promocionales o carteles y envíalos con un clic a cualquier TV</p>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="openUrlModal()">
+              <svg width="14" height="14" style="color:var(--indigo-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span>Agregar por URL</span>
+            </button>
+            <button type="button" id="topUploadBtn" class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <span id="topUploadLabel">Subir Archivo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Zona Drag & Drop -->
+        <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" multiple accept="video/mp4,video/webm,video/ogg,image/jpeg,image/png,image/webp,image/gif" style="display:none;" />
+          <div class="dropzone-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          </div>
+          <p id="dropzoneTitle" class="dropzone-title">Arrastra aquí tus videos o imágenes, o haz clic para elegir desde tu PC</p>
+          <p class="dropzone-sub">Soporta MP4, WebM, JPG, PNG y WebP · Guardado directo en el disco de Ubuntu Server</p>
+          <div id="progressWrap" class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+        </div>
+
+        <!-- Grilla de Tarjetas Multimedia -->
+        <div id="mediaContainer"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL 1: ENVIAR ARCHIVO A TV(S) -->
+  <div id="assignModal" class="modal-backdrop" onclick="if(event.target===this)closeAssignModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">Enviar Señal Multimedia</span>
+          <h3 id="assignModalTitle" class="modal-title">—</h3>
+        </div>
+        <button type="button" class="close-btn" onclick="closeAssignModal()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="assignModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: AGREGAR CONTENIDO POR URL -->
+  <div id="urlModal" class="modal-backdrop" onclick="if(event.target===this)closeUrlModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">Enlace Externo</span>
+          <h3 class="modal-title">Agregar Contenido por URL</h3>
+        </div>
+        <button type="button" class="close-btn" onclick="closeUrlModal()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="urlForm" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <label class="field-label">Nombre del archivo o promoción</label>
+          <input type="text" id="remoteName" class="input" placeholder="Ej: Video Promoción Verano" required />
+        </div>
+        <div>
+          <label class="field-label">Tipo de medio</label>
+          <div class="type-toggle">
+            <button type="button" id="typeBtnVideo" class="type-btn active-video" onclick="setRemoteType('video')">Video (MP4 / WebM)</button>
+            <button type="button" id="typeBtnImage" class="type-btn" onclick="setRemoteType('image')">Imagen (JPG / PNG)</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">URL directa al archivo (.mp4, .jpg, .png)</label>
+          <input type="url" id="remoteUrl" class="input" placeholder="https://servidor.com/video.mp4" required />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;">
+          <button type="button" class="btn btn-secondary" onclick="closeUrlModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar en Biblioteca</button>
         </div>
       </form>
-      <div class="item-list" id="deviceList"></div>
-    </section>
+    </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -87,128 +598,399 @@
     const socket = io({ query: { role: 'admin' } });
     let state = { media: [], devices: [], onlineIps: {} };
     let pendingDeleteId = null;
+    let selectedMediaForModal = null;
+    let remoteType = 'video';
+    let isUploading = false;
 
-    function notify(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.style.display = 'block';
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
     }
 
     function formatBytes(bytes) {
-      return bytes ? (bytes / (1024 * 1024)).toFixed(1) + ' MB' : '0 MB';
+      if (!bytes || bytes === 0) return 'Enlace URL';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    function isValidIPv4(ip) {
+      return /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(ip.trim());
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMsg');
+      icon.innerHTML = type === 'error'
+        ? '<svg width="18" height="18" style="color:var(--rose-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>'
+        : '<svg width="18" height="18" style="color:var(--emerald-400)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>';
+      text.textContent = msg;
+      toast.style.display = 'flex';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3400);
     }
 
     function render() {
-      const mediaList = document.getElementById('mediaList');
-      const deviceList = document.getElementById('deviceList');
-      const detectedBox = document.getElementById('detectedBox');
+      // 1. Métricas superiores
+      const playingCount = state.devices.filter(d => d.mediaId && state.media.some(m => m.id === d.mediaId)).length;
+      document.getElementById('statTotalTvs').textContent = state.devices.length;
+      document.getElementById('statTotalTvsSmall').textContent = state.devices.length;
+      document.getElementById('statPlayingTvs').textContent = playingCount;
+      document.getElementById('statTotalMedia').textContent = state.media.length;
 
+      // 2. Detectar IPs conectadas a /tv aún no registradas
       const registeredIps = new Set(state.devices.map(d => d.ip));
-      const unknownIps = Object.keys(state.onlineIps).filter(ip => !registeredIps.has(ip));
+      const unknownIps = Object.keys(state.onlineIps || {}).filter(ip => !registeredIps.has(ip));
+      const detectedBanner = document.getElementById('detectedBanner');
+      const detectedChips = document.getElementById('detectedChips');
 
       if (unknownIps.length > 0) {
-        detectedBox.style.display = 'block';
-        detectedBox.innerHTML = '<strong>TVs detectadas en red esperando vinculación:</strong><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">' +
-          unknownIps.map(ip => `<button type="button" class="btn btn-ghost" onclick="quickAddIp('${ip}')">+ Vincular IP ${ip}</button>`).join('') + '</div>';
+        detectedBanner.style.display = 'block';
+        detectedChips.innerHTML = unknownIps.map(ip =>
+          `<button type="button" class="btn btn-secondary" style="padding:6px 11px;font-size:0.76rem;" onclick="quickFillIp('${escapeHtml(ip)}')">+ Vincular IP ${escapeHtml(ip)}</button>`
+        ).join('');
       } else {
-        detectedBox.style.display = 'none';
+        detectedBanner.style.display = 'none';
       }
 
-      mediaList.innerHTML = state.media.length === 0
-        ? '<div class="empty">Sube tu primer video o imagen para comenzar.</div>'
-        : state.media.map(m => `
-            <div class="item">
-              <div class="item-top">
-                <div><strong>${escapeHtml(m.name)}</strong><div class="sub">${formatBytes(m.size)}</div></div>
-                <span class="badge badge-type">${m.type}</span>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn" onclick="broadcastMedia('${m.id}')">Enviar a todas las TVs</button>
-                <a class="btn btn-ghost" href="${m.url}" target="_blank">Ver archivo</a>
-                <button class="btn btn-danger" onclick="deleteMedia('${m.id}')">${pendingDeleteId === m.id ? '¿Confirmar borrado?' : 'Borrar'}</button>
-              </div>
-            </div>`).join('');
+      // 3. Lista de Televisores por IP
+      const deviceList = document.getElementById('deviceList');
+      if (state.devices.length === 0) {
+        deviceList.innerHTML = `
+          <div class="empty-box">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
+            <p class="empty-title">No hay televisores vinculados</p>
+            <p class="empty-sub">Agrega la IP de tu Smart TV, TV Box o Mini-PC arriba.</p>
+          </div>`;
+      } else {
+        deviceList.innerHTML = state.devices.map(tv => {
+          const currentMedia = state.media.find(m => m.id === tv.mediaId);
+          const isPlaying = Boolean(currentMedia);
+          const isOnline = Boolean(state.onlineIps && state.onlineIps[tv.ip]);
+          const isConfirming = pendingDeleteId === tv.id;
 
-      deviceList.innerHTML = state.devices.length === 0
-        ? '<div class="empty">No hay televisores vinculados todavía.</div>'
-        : state.devices.map(d => {
-            const isOnline = Boolean(state.onlineIps[d.ip]);
-            const options = ['<option value="">— Sin contenido asignado —</option>']
-              .concat(state.media.map(m => `<option value="${m.id}" ${d.mediaId === m.id ? 'selected' : ''}>[${m.type.toUpperCase()}] ${escapeHtml(m.name)}</option>`)).join('');
-            return `
-              <div class="item">
-                <div class="item-top">
-                  <div><strong>${escapeHtml(d.name)}</strong><div class="sub">IP: <code>${escapeHtml(d.ip)}</code></div></div>
-                  <span class="badge ${isOnline ? 'badge-online' : 'badge-offline'}">${isOnline ? '● En línea' : '○ En espera'}</span>
+          const optionsHtml = ['<option value="">— Sin reproducción (Pantalla en espera) —</option>']
+            .concat(state.media.map(m =>
+              `<option value="${m.id}" ${tv.mediaId === m.id ? 'selected' : ''}>[${m.type === 'video' ? 'VIDEO' : 'IMAGEN'}] ${escapeHtml(m.name)}</option>`
+            )).join('');
+
+          return `
+            <div class="tv-card">
+              <div class="tv-card-top">
+                <div style="min-width:0;">
+                  <div class="tv-name-row">
+                    <h3 class="tv-name">${escapeHtml(tv.name)}</h3>
+                    <span class="ip-badge mono">${escapeHtml(tv.ip)}</span>
+                    <span class="conn-pill ${isOnline ? 'online' : 'offline'}">${isOnline ? '● Conectado' : '○ En espera'}</span>
+                  </div>
+                  <div class="tv-status-row" style="color:${isPlaying ? 'var(--emerald-400)' : 'var(--amber-400)'}">
+                    <span class="dot ${isPlaying ? 'emerald' : 'amber'}"></span>
+                    <span>${isPlaying ? `Reproduciendo en bucle (${currentMedia.type === 'video' ? 'Video' : 'Imagen'})` : 'En espera · Sin contenido asignado'}</span>
+                  </div>
                 </div>
-                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                  <select onchange="assignMedia('${d.id}', this.value)" style="flex:1;">${options}</select>
-                  <a class="btn btn-ghost" href="/tv?ip=${encodeURIComponent(d.ip)}" target="_blank">Simular</a>
-                  <button class="btn btn-danger" onclick="deleteDevice('${d.id}')">${pendingDeleteId === d.id ? '¿Confirmar?' : 'Eliminar'}</button>
+                <button type="button" class="icon-trash-btn ${isConfirming ? 'confirming' : ''}" title="Desvincular televisor" onclick="deleteDevice('${tv.id}')">
+                  ${isConfirming
+                    ? '<span style="font-size:0.72rem;font-weight:700;">¿Borrar?</span>'
+                    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>'}
+                </button>
+              </div>
+
+              <div>
+                <label class="field-label">Contenido asignado a ${escapeHtml(tv.ip)}:</label>
+                <select class="select" onchange="assignMedia('${tv.id}', this.value)">${optionsHtml}</select>
+              </div>
+
+              <a href="/tv?ip=${encodeURIComponent(tv.ip)}" target="_blank" class="btn btn-tv-preview">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"/><path d="M7 21h10"/><rect width="20" height="14" x="2" y="3" rx="2"/></svg>
+                <span>Ver Pantalla TV (${escapeHtml(tv.ip)})</span>
+              </a>
+            </div>`;
+        }).join('');
+      }
+
+      // 4. Grilla de Biblioteca Multimedia con Miniaturas
+      const mediaContainer = document.getElementById('mediaContainer');
+      if (state.media.length === 0) {
+        mediaContainer.innerHTML = `
+          <div class="empty-box" style="padding:48px 20px;">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>
+            <p class="empty-title">Tu biblioteca está vacía</p>
+            <p class="empty-sub">Sube un video MP4 o una imagen promocional para enviarla a tus televisores.</p>
+          </div>`;
+      } else {
+        mediaContainer.innerHTML = '<div class="media-grid">' + state.media.map(item => {
+          const usedByTvs = state.devices.filter(t => t.mediaId === item.id);
+          const isConfirming = pendingDeleteId === item.id;
+
+          const previewMedia = item.type === 'image'
+            ? `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}" class="media-thumb" loading="lazy" />`
+            : `<video src="${escapeHtml(item.url)}#t=0.5" muted playsinline preload="metadata" class="media-thumb" onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause();this.currentTime=0.5;"></video>`;
+
+          const badgeIcon = item.type === 'video'
+            ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M17 3v18"/><path d="M3 12h18"/></svg>'
+            : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
+
+          const usedChips = usedByTvs.length > 0
+            ? '<div class="active-ips-wrap">' + usedByTvs.map(tv =>
+                `<span class="active-ip-chip"><span class="dot emerald" style="width:6px;height:6px;"></span>${escapeHtml(tv.ip)}</span>`
+              ).join('') + '</div>'
+            : '<p class="media-avail">Disponible para asignar</p>';
+
+          return `
+            <div class="media-card">
+              <div>
+                <div class="media-thumb-wrap">
+                  ${previewMedia}
+                  <div class="media-gradient"></div>
+                  <span class="media-type-badge ${item.type}">
+                    ${badgeIcon}
+                    <span>${item.type === 'video' ? 'VIDEO LOOP' : 'IMAGEN'}</span>
+                  </span>
+                  <button type="button" class="media-del-btn ${isConfirming ? 'confirming' : ''}" title="Eliminar archivo" onclick="deleteMedia('${item.id}')">
+                    ${isConfirming
+                      ? '¿Confirmar?'
+                      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>'}
+                  </button>
+                  <span class="media-size-badge">${formatBytes(item.size)}</span>
                 </div>
-              </div>`;
-          }).join('');
+                <div class="media-body">
+                  <h3 class="media-title" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
+                  ${usedChips}
+                </div>
+              </div>
+              <div class="media-footer">
+                <button type="button" class="btn btn-soft-indigo" style="width:100%;" onclick="openAssignModal('${item.id}')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                  <span>Reproducir en TV...</span>
+                </button>
+              </div>
+            </div>`;
+        }).join('') + '</div>';
+      }
+
+      if (selectedMediaForModal) renderAssignModalBody();
     }
 
-    socket.on('admin_state', (newState) => { state = newState; render(); });
+    socket.on('admin_state', (newState) => {
+      state = newState;
+      render();
+    });
 
-    document.getElementById('uploadForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const file = document.getElementById('fileInput').files[0];
-      if (!file) return;
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('title', document.getElementById('titleInput').value.trim());
+    // Subida de archivos (Click o Drag & Drop)
+    function uploadFiles(files) {
+      if (!files || files.length === 0 || isUploading) return;
+      const list = Array.from(files);
+      isUploading = true;
 
       const wrap = document.getElementById('progressWrap');
       const bar = document.getElementById('progressBar');
-      const btn = document.getElementById('uploadBtn');
-      wrap.style.display = 'block'; bar.style.width = '0%'; btn.disabled = true;
+      const title = document.getElementById('dropzoneTitle');
+      const topBtn = document.getElementById('topUploadBtn');
+      const topLabel = document.getElementById('topUploadLabel');
 
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', '/api/media');
-      xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) bar.style.width = Math.round((ev.loaded / ev.total) * 100) + '%'; };
-      xhr.onload = () => {
-        btn.disabled = false; wrap.style.display = 'none';
-        document.getElementById('uploadForm').reset();
-        notify(xhr.status < 400 ? 'Archivo subido correctamente' : 'Error al subir archivo');
+      wrap.style.display = 'block';
+      topBtn.disabled = true;
+      topLabel.textContent = 'Subiendo...';
+
+      let index = 0;
+      const next = () => {
+        if (index >= list.length) {
+          isUploading = false;
+          wrap.style.display = 'none';
+          bar.style.width = '0%';
+          topBtn.disabled = false;
+          topLabel.textContent = 'Subir Archivo';
+          title.textContent = 'Arrastra aquí tus videos o imágenes, o haz clic para elegir desde tu PC';
+          document.getElementById('fileInput').value = '';
+          showToast(list.length === 1 ? 'Archivo agregado a la biblioteca' : `${list.length} archivos subidos correctamente`);
+          return;
+        }
+
+        const file = list[index];
+        title.textContent = `Subiendo (${index + 1}/${list.length}): ${file.name}...`;
+        bar.style.width = '0%';
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/media');
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) bar.style.width = Math.round((ev.loaded / ev.total) * 100) + '%';
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 400) showToast(`No se pudo subir ${file.name}`, 'error');
+          index++;
+          next();
+        };
+        xhr.onerror = () => {
+          showToast('Error de red al subir archivo', 'error');
+          index++;
+          next();
+        };
+        xhr.send(formData);
       };
-      xhr.onerror = () => { btn.disabled = false; wrap.style.display = 'none'; notify('Fallo de conexión'); };
-      xhr.send(formData);
+
+      next();
+    }
+
+    document.getElementById('fileInput').addEventListener('change', (e) => uploadFiles(e.target.files));
+
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      uploadFiles(e.dataTransfer.files);
     });
 
+    // Formulario Vincular TV por IP
     document.getElementById('deviceForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const errBox = document.getElementById('tvFormError');
+      errBox.style.display = 'none';
+
       const name = document.getElementById('tvName').value.trim();
       const ip = document.getElementById('tvIp').value.trim();
-      await fetch('/api/devices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, ip }) });
+
+      if (!isValidIPv4(ip)) {
+        errBox.textContent = 'Ingresa una dirección IPv4 válida (ej: 192.168.1.55).';
+        errBox.style.display = 'flex';
+        return;
+      }
+
+      await fetch('/api/devices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, ip })
+      });
       document.getElementById('deviceForm').reset();
-      notify(`TV ${ip} vinculada`);
+      showToast(`Televisor "${name}" (${ip}) vinculado`);
     });
 
-    window.quickAddIp = (ip) => { document.getElementById('tvIp').value = ip; document.getElementById('tvName').focus(); };
-    window.assignMedia = async (id, mediaId) => {
-      await fetch(`/api/devices/${id}/assign`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mediaId: mediaId || null }) });
-      notify('Contenido actualizado en vivo');
+    window.quickFillIp = (ip) => {
+      document.getElementById('tvIp').value = ip;
+      document.getElementById('tvName').focus();
     };
+
+    window.assignMedia = async (deviceId, mediaId) => {
+      await fetch(`/api/devices/${deviceId}/assign`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mediaId: mediaId || null })
+      });
+      const tv = state.devices.find(d => d.id === deviceId);
+      const m = state.media.find(x => x.id === mediaId);
+      showToast(m ? `Reproduciendo "${m.name}" en ${tv?.ip}` : `Reproducción detenida en ${tv?.ip}`);
+    };
+
     window.broadcastMedia = async (mediaId) => {
-      await fetch('/api/devices/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mediaId }) });
-      notify('Enviado a todos los televisores');
+      await fetch('/api/devices/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mediaId })
+      });
+      const m = state.media.find(x => x.id === mediaId);
+      closeAssignModal();
+      showToast(`Enviado "${m?.name}" a los ${state.devices.length} televisores`);
     };
+
     window.deleteMedia = async (id) => {
-      if (pendingDeleteId !== id) { pendingDeleteId = id; render(); setTimeout(() => { if (pendingDeleteId === id) { pendingDeleteId = null; render(); } }, 3500); return; }
-      pendingDeleteId = null; await fetch(`/api/media/${id}`, { method: 'DELETE' }); notify('Archivo eliminado');
+      if (pendingDeleteId !== id) {
+        pendingDeleteId = id; render();
+        setTimeout(() => { if (pendingDeleteId === id) { pendingDeleteId = null; render(); } }, 3500);
+        return;
+      }
+      pendingDeleteId = null;
+      await fetch(`/api/media/${id}`, { method: 'DELETE' });
+      showToast('Archivo eliminado y desvinculado');
     };
+
     window.deleteDevice = async (id) => {
-      if (pendingDeleteId !== id) { pendingDeleteId = id; render(); setTimeout(() => { if (pendingDeleteId === id) { pendingDeleteId = null; render(); } }, 3500); return; }
-      pendingDeleteId = null; await fetch(`/api/devices/${id}`, { method: 'DELETE' }); notify('Televisor desvinculado');
+      if (pendingDeleteId !== id) {
+        pendingDeleteId = id; render();
+        setTimeout(() => { if (pendingDeleteId === id) { pendingDeleteId = null; render(); } }, 3500);
+        return;
+      }
+      pendingDeleteId = null;
+      await fetch(`/api/devices/${id}`, { method: 'DELETE' });
+      showToast('Dispositivo desvinculado');
     };
+
+    // Modal Enviar Señal Multimedia
+    window.openAssignModal = (mediaId) => {
+      selectedMediaForModal = state.media.find(m => m.id === mediaId) || null;
+      if (!selectedMediaForModal) return;
+      document.getElementById('assignModalTitle').textContent = selectedMediaForModal.name;
+      renderAssignModalBody();
+      document.getElementById('assignModal').classList.add('open');
+    };
+
+    window.closeAssignModal = () => {
+      selectedMediaForModal = null;
+      document.getElementById('assignModal').classList.remove('open');
+    };
+
+    function renderAssignModalBody() {
+      const body = document.getElementById('assignModalBody');
+      if (!selectedMediaForModal) return;
+      if (state.devices.length === 0) {
+        body.innerHTML = '<p style="font-size:0.88rem;color:var(--slate-400);">Aún no tienes televisores registrados. Vincula una dirección IP primero en el panel izquierdo.</p>';
+        return;
+      }
+
+      body.innerHTML = `
+        <button type="button" class="btn btn-gradient" style="width:100%;" onclick="broadcastMedia('${selectedMediaForModal.id}')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+          <span>Reproducir en TODOS los Televisores (${state.devices.length})</span>
+        </button>
+        <p style="font-size:0.76rem;color:var(--slate-400);margin-top:16px;font-weight:600;">O selecciona un televisor específico por IP:</p>
+        <div class="modal-tv-list">
+          ${state.devices.map(tv => {
+            const active = tv.mediaId === selectedMediaForModal.id;
+            return `
+              <div class="modal-tv-row">
+                <div>
+                  <p style="font-size:0.88rem;font-weight:700;color:#fff;">${escapeHtml(tv.name)}</p>
+                  <p class="mono" style="font-size:0.76rem;color:var(--indigo-400);margin-top:2px;">${escapeHtml(tv.ip)}</p>
+                </div>
+                <button type="button" class="btn ${active ? 'conn-pill online' : 'btn-secondary'}" style="padding:7px 12px;font-size:0.76rem;" onclick="assignMedia('${tv.id}','${selectedMediaForModal.id}');closeAssignModal();">
+                  ${active ? 'Reproduciendo aquí' : 'Enviar a esta IP'}
+                </button>
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    // Modal Agregar por URL
+    window.openUrlModal = () => document.getElementById('urlModal').classList.add('open');
+    window.closeUrlModal = () => document.getElementById('urlModal').classList.remove('open');
+
+    window.setRemoteType = (t) => {
+      remoteType = t;
+      document.getElementById('typeBtnVideo').className = 'type-btn ' + (t === 'video' ? 'active-video' : '');
+      document.getElementById('typeBtnImage').className = 'type-btn ' + (t === 'image' ? 'active-image' : '');
+    };
+
+    document.getElementById('urlForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('remoteName').value.trim();
+      const url = document.getElementById('remoteUrl').value.trim();
+      const res = await fetch('/api/media/url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, url, type: remoteType })
+      });
+      if (res.ok) {
+        document.getElementById('urlForm').reset();
+        closeUrlModal();
+        showToast('Enlace multimedia agregado a la biblioteca');
+      } else {
+        showToast('Verifica que la URL comience con http:// o https://', 'error');
+      }
+    });
   </script>
 </body>
 </html>

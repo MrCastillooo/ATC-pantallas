@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamLoop TV — Pantalla 24/7</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; color: #fff; font-family: system-ui, -apple-system, sans-serif; }
+    body.hide-cursor { cursor: none; }
+    #backdrop, #videoPlayer, #imagePlayer { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; background: transparent; }
+    #backdrop { z-index: 1; background: #000; }
+    #videoPlayer { z-index: 2; display: none; }
+    #imagePlayer { z-index: 3; display: none; background: #000; }
+    #waitingScreen { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at center, #111827 0%, #030712 100%); text-align: center; padding: 24px; }
+    .ip-box { margin-top: 14px; padding: 10px 22px; border-radius: 999px; background: rgba(79,70,229,0.2); border: 1px solid rgba(99,102,241,0.45); font-size: 1.3rem; font-weight: 700; font-family: monospace; }
+    #topBar { position: fixed; top: 16px; right: 16px; z-index: 10; display: flex; gap: 10px; align-items: center; background: rgba(15,23,42,0.88); border: 1px solid rgba(255,255,255,0.15); padding: 8px 14px; border-radius: 12px; transition: opacity 0.35s ease; }
+    #topBar.hidden { opacity: 0; pointer-events: none; }
+    .ctrl-btn { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 600; cursor: pointer; font-size: 0.84rem; }
+    .status-text { font-size: 0.8rem; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <canvas id="backdrop"></canvas>
+  <video id="videoPlayer" playsinline preload="auto" muted loop></video>
+  <img id="imagePlayer" alt="Contenido TV" />
+
+  <div id="waitingScreen">
+    <h2 id="tvTitle">Esperando asignación desde el Dashboard...</h2>
+    <div class="ip-box" id="ipDisplay">Detectando IP...</div>
+    <p style="color:#94a3b8;margin-top:14px;font-size:0.95rem;">Vincula esta IP en el Panel Admin para iniciar la reproducción 24/7.</p>
+  </div>
+
+  <div id="topBar">
+    <span class="status-text" id="barInfo">Conectando...</span>
+    <button class="ctrl-btn" id="fitBtn">Ajuste: Cubrir</button>
+    <button class="ctrl-btn" id="soundBtn">Activar Sonido</button>
+    <button class="ctrl-btn" id="fsBtn">Pantalla Completa</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const socket = io({ query: { role: 'tv', ip: params.get('ip') || '' } });
+
+    const canvas = document.getElementById('backdrop');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const video = document.getElementById('videoPlayer');
+    const img = document.getElementById('imagePlayer');
+    const waiting = document.getElementById('waitingScreen');
+    const topBar = document.getElementById('topBar');
+
+    let currentMediaId = null, activeBlobUrl = null, lastObservedTime = -1, stallCounter = 0, loadToken = 0, fitMode = 'cover';
+
+    async function requestWakeLock() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (_) {} }
+    requestWakeLock();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+
+    let uiTimer = null;
+    function showControls() {
+      topBar.classList.remove('hidden'); document.body.classList.remove('hide-cursor');
+      clearTimeout(uiTimer);
+      uiTimer = setTimeout(() => { topBar.classList.add('hidden'); document.body.classList.add('hide-cursor'); }, 3000);
+    }
+    ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, showControls));
+    showControls();
+
+    document.getElementById('fitBtn').addEventListener('click', (e) => {
+      fitMode = fitMode === 'cover' ? 'contain' : 'cover';
+      [canvas, video, img].forEach(el => { el.style.objectFit = fitMode; });
+      e.target.textContent = fitMode === 'cover' ? 'Ajuste: Cubrir' : 'Ajuste: Completo';
+    });
+
+    document.getElementById('fsBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    });
+
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      video.muted = !video.muted;
+      e.target.textContent = video.muted ? 'Activar Sonido' : 'Silenciar';
+    });
+
+    setInterval(() => {
+      if (video.style.display === 'block' && video.readyState >= 2 && !video.paused && video.videoWidth > 0) {
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        }
+        try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); } catch (_) {}
+      }
+    }, 1500);
+
+    video.addEventListener('timeupdate', () => {
+      if (video.duration > 1.5 && video.currentTime >= video.duration - 0.15) {
+        try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); } catch (_) {}
+        video.currentTime = 0; video.play().catch(() => {});
+      }
+    });
+
+    video.addEventListener('ended', () => { video.currentTime = 0; video.play().catch(() => {}); });
+
+    setInterval(() => {
+      if (video.style.display !== 'block' || !currentMediaId) return;
+      if (video.paused) { video.play().catch(() => {}); return; }
+      if (video.readyState >= 2 && video.duration > 1) {
+        if (Math.abs(video.currentTime - lastObservedTime) < 0.01) {
+          stallCounter++;
+          if (stallCounter === 2) { video.currentTime = 0; video.play().catch(() => {}); }
+          else if (stallCounter >= 4) { stallCounter = 0; const s = video.src; video.src = ''; video.src = s; video.load(); video.play().catch(() => {}); }
+        } else { stallCounter = 0; lastObservedTime = video.currentTime; }
+      }
+    }, 2500);
+
+    async function loadMedia(mediaItem) {
+      const myToken = ++loadToken;
+      stallCounter = 0; lastObservedTime = -1;
+
+      if (!mediaItem) {
+        currentMediaId = null; video.pause(); video.removeAttribute('src');
+        video.style.display = 'none'; img.style.display = 'none'; waiting.style.display = 'flex';
+        return;
+      }
+      currentMediaId = mediaItem.id;
+
+      if (mediaItem.type === 'image') {
+        const preload = new Image();
+        preload.onload = () => {
+          if (myToken !== loadToken) return;
+          img.src = preload.src; img.style.display = 'block';
+          video.pause(); video.style.display = 'none'; waiting.style.display = 'none';
+        };
+        preload.src = mediaItem.url;
+        return;
+      }
+
+      let playSrc = mediaItem.url;
+      try {
+        if (!mediaItem.size || mediaItem.size <= 350 * 1024 * 1024) {
+          const resp = await fetch(mediaItem.url, { cache: 'force-cache' });
+          if (resp.ok) {
+            const blob = await resp.blob();
+            if (myToken !== loadToken) return;
+            const newBlobUrl = URL.createObjectURL(blob);
+            if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+            activeBlobUrl = newBlobUrl; playSrc = newBlobUrl;
+          }
+        }
+      } catch (_) { playSrc = mediaItem.url; }
+
+      if (myToken !== loadToken) return;
+      video.src = playSrc; video.load();
+      video.onloadeddata = () => {
+        if (myToken !== loadToken) return;
+        waiting.style.display = 'none'; img.style.display = 'none'; video.style.display = 'block';
+        video.play().catch(() => {});
+      };
+    }
+
+    socket.on('tv_state', ({ ip, device, mediaItem }) => {
+      document.getElementById('ipDisplay').textContent = `IP: ${ip}`;
+      document.getElementById('tvTitle').textContent = device ? `${device.name} — Esperando video` : 'Televisor detectado en red';
+      document.getElementById('barInfo').textContent = device ? `${device.name} (${ip})` : `IP: ${ip}`;
+      const nextId = mediaItem ? mediaItem.id : null;
+      if (nextId !== currentMediaId) loadMedia(mediaItem);
+    });
+  </script>
+</body>
+</html>

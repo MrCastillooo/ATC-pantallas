@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamLoop TV — Panel Admin</title>
+  <style>
+    :root {
+      --bg: #070b14; --card: #111827; --border: #1f2937;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #4f46e5;
+      --accent-hover: #4338ca; --danger: #ef4444; --ok: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; max-width: 1280px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.45rem; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+    .panel h2 { font-size: 1.1rem; margin-bottom: 16px; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-danger { background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-ghost { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    input, select { width: 100%; background: #0b1120; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; }
+    .form-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .form-row > * { flex: 1; min-width: 140px; }
+    .item-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+    .item { background: #0b1120; border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .badge { font-size: 0.74rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+    .badge-online { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+    .badge-offline { background: rgba(148,163,184,0.15); color: var(--muted); }
+    .badge-type { background: rgba(79,70,229,0.2); color: #a5b4fc; text-transform: uppercase; }
+    .progress-wrap { display: none; background: #0b1120; border-radius: 99px; height: 8px; overflow: hidden; margin-top: 10px; }
+    .progress-bar { height: 100%; width: 0%; background: var(--ok); transition: width 0.15s; }
+    .unregistered { background: rgba(79,70,229,0.12); border: 1px dashed var(--accent); border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: 0.85rem; }
+    .empty { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 24px 0; }
+    #toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; border: 1px solid #334155; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 0.88rem; font-weight: 600; display: none; z-index: 50; }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+  <header>
+    <div>
+      <h1>StreamLoop TV 24/7 — Panel de Control</h1>
+      <div class="sub">Administración de videos en bucle y pantallas identificadas por IP</div>
+    </div>
+    <a class="btn btn-ghost" href="/tv" target="_blank">Abrir Pantalla TV</a>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>1. Biblioteca de Videos e Imágenes</h2>
+      <form id="uploadForm">
+        <div class="form-row">
+          <input type="file" id="fileInput" accept="video/mp4,video/webm,image/*" required />
+        </div>
+        <div class="form-row">
+          <input type="text" id="titleInput" placeholder="Nombre opcional (ej. Promo Vidriera)" />
+          <button type="submit" class="btn" id="uploadBtn" style="flex:0 0 auto;">Subir Archivo</button>
+        </div>
+        <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+      </form>
+      <div class="item-list" id="mediaList"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Televisores Vinculados por IP</h2>
+      <div id="detectedBox" class="unregistered" style="display:none;"></div>
+      <form id="deviceForm">
+        <div class="form-row">
+          <input type="text" id="tvName" placeholder="Nombre (ej. TV Recepción)" required />
+          <input type="text" id="tvIp" placeholder="IP del TV (ej. 192.168.1.55)" required />
+          <button type="submit" class="btn" style="flex:0 0 auto;">Vincular TV</button>
+        </div>
+      </form>
+      <div class="item-list" id="deviceList"></div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io({ query: { role: 'admin' } });
+    let state = { media: [], devices: [], onlineIps: {} };
+    let pendingDeleteId = null;
+
+    function notify(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+
+    function formatBytes(bytes) {
+      return bytes ? (bytes / (1024 * 1024)).toFixed(1) + ' MB' : '0 MB';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function render() {
+      const mediaList = document.getElementById('mediaList');
+      const deviceList = document.getElementById('deviceList');
+      const detectedBox = document.getElementById('detectedBox');
+
+      const registeredIps = new Set(state.devices.map(d => d.ip));
+      const unknownIps = Object.keys(state.onlineIps).filter(ip => !registeredIps.has(ip));
+
+      if (unknownIps.length > 0) {
+        detectedBox.style.display = 'block';
+        detectedBox.innerHTML = '<strong>TVs detectadas en red esperando vinculación:</strong><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">' +
+          unknownIps.map(ip => `<button type="button" class="btn btn-ghost" onclick="quickAddIp('${ip}')">+ Vincular IP ${ip}</button>`).join('') + '</div>';
+      } else {
+        detectedBox.style.display = 'none';
+      }
+
+      mediaList.innerHTML = state.media.length === 0
+        ? '<div class="empty">Sube tu primer video o imagen para comenzar.</div>'
+        : state.media.map(m => `
+            <div class="item">
+              <div class="item-top">
+                <div><strong>${escapeHtml(m.name)}</strong><div class="sub">${formatBytes(m.size)}</div></div>
+                <span class="badge badge-type">${m.type}</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn" onclick="broadcastMedia('${m.id}')">Enviar a todas las TVs</button>
+                <a class="btn btn-ghost" href="${m.url}" target="_blank">Ver archivo</a>
+                <button class="btn btn-danger" onclick="deleteMedia('${m.id}')">${pendingDeleteId === m.id ? '¿Confirmar borrado?' : 'Borrar'}</button>
+              </div>
+            </div>`).join('');
+
+      deviceList.innerHTML = state.devices.length === 0
+        ? '<div class="empty">No hay televisores vinculados todavía.</div>'
+        : state.devices.map(d => {
+            const isOnline = Boolean(state.onlineIps[d.ip]);
+            const options = ['<option value="">— Sin contenido asignado —</option>']
+              .concat(state.media.map(m => `<option value="${m.id}" ${d.mediaId === m.id ? 'selected' : ''}>[${m.type.toUpperCase()}] ${escapeHtml(m.name)}</option>`)).join('');
+            return `
+              <div class="item">
+                <div class="item-top">
+                  <div><strong>${escapeHtml(d.name)}</strong><div class="sub">IP: <code>${escapeHtml(d.ip)}</code></div></div>
+                  <span class="badge ${isOnline ? 'badge-online' : 'badge-offline'}">${isOnline ? '● En línea' : '○ En espera'}</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <select onchange="assignMedia('${d.id}', this.value)" style="flex:1;">${options}</select>
+                  <a class="btn btn-ghost" href="/tv?ip=${encodeURIComponent(d.ip)}" target="_blank">Simular</a>
+                  <button class="btn btn-danger" onclick="deleteDevice('${d.id}')">${pendingDeleteId === d.id ? '¿Confirmar?' : 'Eliminar'}</button>
+                </div>
+              </div>`;
+          }).join('');
+    }
+
+    socket.on('admin_state', (newState) => { state = newState; render(); });
+
+    document.getElementById('uploadForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const file = document.getElementById('fileInput').files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('title', document.getElementById('titleInput').value.trim());
+
+      const wrap = document.getElementById('progressWrap');
+      const bar = document.getElementById('progressBar');
+      const btn = document.getElementById('uploadBtn');
+      wrap.style.display = 'block'; bar.style.width = '0%'; btn.disabled = true;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/media');
+      xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) bar.style.width = Math.round((ev.loaded / ev.total) * 100) + '%'; };
+      xhr.onload = () => {
+        btn.disabled = false; wrap.style.display = 'none';
+        document.getElementById('uploadForm').reset();
+        notify(xhr.status < 400 ? 'Archivo subido correctamente' : 'Error al subir archivo');
+      };
+      xhr.onerror = () => { btn.disabled = false; wrap.style.display = 'none'; notify('Fallo de conexión'); };
+      xhr.send(formData);
+    });
+
+    document.getElementById('deviceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('tvName').value.trim();
+      const ip = document.getElementById('tvIp').value.trim();
+      await fetch('/api/devices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, ip }) });
+      document.getElementById('deviceForm').reset();
+      notify(`TV ${ip} vinculada`);
+    });
+
+    window.quickAddIp = (ip) => { document.getElementById('tvIp').value = ip; document.getElementById('tvName').focus(); };
+    window.assignMedia = async (id, mediaId) => {
+      await fetch(`/api/devices/${id}/assign`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mediaId: mediaId || null }) });
+      notify('Contenido actualizado en vivo');
+    };
+    window.broadcastMedia = async (mediaId) => {
+      await fetch('/api/devices/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mediaId }) });
+      notify('Enviado a todos los televisores');
+    };
+    window.deleteMedia = async (id) => {
+      if (pendingDeleteId !== id) { pendingDeleteId = id; render(); setTimeout(() => { if (pendingDeleteId === id) { pendingDeleteId = null; render(); } }, 3500); return; }
+      pendingDeleteId = null; await fetch(`/api/media/${id}`, { method: 'DELETE' }); notify('Archivo eliminado');
+    };
+    window.deleteDevice = async (id) => {
+      if (pendingDeleteId !== id) { pendingDeleteId = id; render(); setTimeout(() => { if (pendingDeleteId === id) { pendingDeleteId = null; render(); } }, 3500); return; }
+      pendingDeleteId = null; await fetch(`/api/devices/${id}`, { method: 'DELETE' }); notify('Televisor desvinculado');
+    };
+  </script>
+</body>
+</html>

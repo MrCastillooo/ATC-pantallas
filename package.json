@@ -1,0 +1,14 @@
+{
+  "name": "streamloop-signage-tv",
+  "version": "1.0.0",
+  "description": "Servidor de Carteleria Digital 24/7 en Bucle por IP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.7.5"
+  }
+}

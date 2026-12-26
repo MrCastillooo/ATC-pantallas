@@ -183,17 +183,27 @@
       if (document.visibilityState === 'visible') keepAwake();
     });
 
+    function isFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
     let uiTimer = null;
     function showUI() {
       topBar.classList.remove('hidden');
       document.body.classList.remove('hide-cursor');
       clearTimeout(uiTimer);
+
+      const delay = isFullscreen() ? 3000 : 12000;
       uiTimer = setTimeout(() => {
         topBar.classList.add('hidden');
-        document.body.classList.add('hide-cursor');
-      }, 3000);
+        if (isFullscreen()) {
+          document.body.classList.add('hide-cursor');
+        }
+      }, delay);
     }
-    ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, showUI));
+    ['mousemove', 'pointermove', 'keydown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, showUI));
+    document.addEventListener('fullscreenchange', showUI);
+    document.addEventListener('webkitfullscreenchange', showUI);
     showUI();
 
     function applyFit(mode) {
@@ -214,10 +224,12 @@
     });
 
     document.getElementById('fsBtn').addEventListener('click', () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
+      if (!isFullscreen()) {
+        const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+        if (req) Promise.resolve(req.call(document.documentElement)).catch(() => {});
       } else {
-        document.exitFullscreen().catch(() => {});
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) Promise.resolve(exit.call(document)).catch(() => {});
       }
     });
 
